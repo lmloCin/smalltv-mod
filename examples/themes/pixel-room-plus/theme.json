@@ -1,0 +1,324 @@
+{
+  "spec": 2,
+  "theme": {
+    "id": "pixel-room-plus",
+    "name": "Pixel Room Girl & Animals",
+    "author": "Antigravity",
+    "version": "1.3.0"
+  },
+  "display": {
+    "width": 240,
+    "height": 240,
+    "background": "#152238"
+  },
+  "data": [
+    {
+      "id": "wx",
+      "url": "http://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=weather_code,precipitation",
+      "interval": 600,
+      "location": true,
+      "fields": [
+        {
+          "id": "code",
+          "path": "current.weather_code"
+        },
+        {
+          "id": "rain",
+          "path": "current.precipitation",
+          "decimals": 1
+        }
+      ]
+    }
+  ],
+  "layers": [
+    {
+      "id": "window_sky",
+      "type": "animation",
+      "x": 26,
+      "y": 116,
+      "width": 68,
+      "height": 58,
+      "source": "animations/window",
+      "frames": 6,
+      "fps": 1,
+      "loop": true,
+      "bind": {
+        "frame": {
+          "source": "time.hour",
+          "stops": [
+            {
+              "at": 0,
+              "frame": 0
+            },
+            {
+              "at": 5,
+              "frame": 1
+            },
+            {
+              "at": 7,
+              "frame": 2
+            },
+            {
+              "at": 12,
+              "frame": 3
+            },
+            {
+              "at": 17,
+              "frame": 4
+            },
+            {
+              "at": 19,
+              "frame": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "overcast",
+      "type": "image",
+      "x": 26,
+      "y": 116,
+      "source": "images/overcast.png",
+      "show": [
+        {
+          "source": "wx.code",
+          "in": [
+            [
+              3,
+              3
+            ],
+            [
+              45,
+              48
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rain",
+      "type": "animation",
+      "x": 26,
+      "y": 116,
+      "width": 68,
+      "height": 58,
+      "source": "animations/rain",
+      "frames": 4,
+      "fps": 6,
+      "loop": true,
+      "show": [
+        {
+          "source": "wx.code",
+          "in": [
+            [
+              51,
+              67
+            ],
+            [
+              80,
+              82
+            ],
+            [
+              95,
+              99
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "room",
+      "type": "image",
+      "x": 0,
+      "y": 0,
+      "source": "images/room.png"
+    },
+    {
+      "id": "lamp",
+      "type": "animation",
+      "x": 202,
+      "y": 152,
+      "width": 30,
+      "height": 40,
+      "source": "animations/lamp",
+      "frames": 2,
+      "fps": 1,
+      "loop": true,
+      "bind": {
+        "frame": {
+          "source": "time.hour",
+          "stops": [
+            {
+              "at": 0,
+              "frame": 0
+            },
+            {
+              "at": 7,
+              "frame": 1
+            },
+            {
+              "at": 18,
+              "frame": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "clock",
+      "type": "text",
+      "x": 120,
+      "y": 44,
+      "anchor": "center",
+      "value": "{HH}:{MM}",
+      "size": 40,
+      "color": "#fff0c2",
+      "bind": {
+        "color": {
+          "source": "time.hour",
+          "stops": [
+            {
+              "at": 0,
+              "value": "#ffe8a3"
+            },
+            {
+              "at": 7,
+              "value": "#ffffff"
+            },
+            {
+              "at": 17,
+              "value": "#ffd9a0"
+            },
+            {
+              "at": 19,
+              "value": "#ffe8a3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "date",
+      "type": "text",
+      "x": 120,
+      "y": 82,
+      "anchor": "center",
+      "value": "{WD} {DD} {MON}",
+      "size": 16,
+      "color": "#a8c5de"
+    },
+    {
+      "id": "pets",
+      "type": "animation",
+      "x": 142,
+      "y": 136,
+      "width": 64,
+      "height": 56,
+      "source": "animations/pets",
+      "frames": 24,
+      "fps": 6,
+      "loop": true,
+      "bind": {
+        "frame": {
+          "source": "time.second",
+          "group": 4,
+          "stops": [
+            {
+              "at": 0,
+              "frame": 0
+            },
+            {
+              "at": 10,
+              "frame": 1
+            },
+            {
+              "at": 20,
+              "frame": 2
+            },
+            {
+              "at": 30,
+              "frame": 3
+            },
+            {
+              "at": 40,
+              "frame": 4
+            },
+            {
+              "at": 50,
+              "frame": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "girl",
+      "type": "animation",
+      "x": 100,
+      "y": 146,
+      "width": 68,
+      "height": 92,
+      "source": "animations/girl",
+      "frames": 48,
+      "fps": 3,
+      "loop": true,
+      "bind": {
+        "frame": {
+          "source": "time.second",
+          "group": 4,
+          "stops": [
+            {
+              "at": 0,
+              "frame": 0
+            },
+            {
+              "at": 5,
+              "frame": 1
+            },
+            {
+              "at": 10,
+              "frame": 2
+            },
+            {
+              "at": 15,
+              "frame": 3
+            },
+            {
+              "at": 20,
+              "frame": 4
+            },
+            {
+              "at": 25,
+              "frame": 5
+            },
+            {
+              "at": 30,
+              "frame": 6
+            },
+            {
+              "at": 35,
+              "frame": 7
+            },
+            {
+              "at": 40,
+              "frame": 8
+            },
+            {
+              "at": 45,
+              "frame": 9
+            },
+            {
+              "at": 50,
+              "frame": 10
+            },
+            {
+              "at": 55,
+              "frame": 11
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
