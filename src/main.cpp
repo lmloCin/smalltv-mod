@@ -41,6 +41,8 @@
 #endif
 #if WITH_USAGE
 #include "UsageMode.h"
+#include "UsageClient.h"
+#include "NowPlaying.h"
 #endif
 #if WITH_RADAR
 #include "RadarMode.h"
@@ -613,7 +615,58 @@ void loop() {
     g_carousel.credit(g_notifyMode.heldMs());
   }
 #else
-  const bool restore = false;
+  bool restore = false;
+#endif
+
+#if WITH_USAGE
+  // Overlays over the active mode, most important first: agent activity, then
+  // the music bridge's "now playing". Entering one frees what the active mode
+  // holds (a theme's heap); leaving the last one wakes the active mode again.
+  static bool wasUsageOverlay = false;
+  static bool wasNpOverlay = false;
+  auto releaseActive = []() {
+    if (g_settings.mode == MODE_CAROUSEL) {
+      g_carousel.release();
+    } else {
+      for (size_t i = 0; i < kModeCount; i++)
+        if (kModes[i]->modeConst() == g_settings.mode) kModes[i]->freeForRequest();
+    }
+  };
+  const bool wantUsageOverlay = (g_settings.mode != MODE_USAGE) && usageOverlayActive();
+  if (wantUsageOverlay) {
+    if (!wasUsageOverlay) {
+      if (!wasNpOverlay) releaseActive();
+      g_usageMode.wake(g_settings);
+    }
+    wasUsageOverlay = true;
+    platformLoopStage(LOOP_STAGE_MODE, MODE_USAGE);
+    g_usageMode.service(g_settings);
+    platformLoopStage(LOOP_STAGE_IDLE);
+    delay(5);
+    return;
+  }
+  if (wasUsageOverlay) {
+    wasUsageOverlay = false;
+    g_usageMode.freeForRequest();
+    restore = true;
+  }
+  if (npActive()) {
+    if (!wasNpOverlay || restore) {
+      if (!wasNpOverlay && !restore) releaseActive();
+      g_npMode.wake(g_settings);
+    }
+    wasNpOverlay = true;
+    restore = false;
+    platformLoopStage(LOOP_STAGE_MODE, MODE_MUSIC);
+    g_npMode.service(g_settings);
+    platformLoopStage(LOOP_STAGE_IDLE);
+    delay(5);
+    return;
+  }
+  if (wasNpOverlay) {
+    wasNpOverlay = false;
+    restore = true;
+  }
 #endif
 
   DisplayMode* m = activeMode(g_settings);

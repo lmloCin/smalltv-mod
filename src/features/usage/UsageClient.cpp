@@ -28,16 +28,30 @@ bool usageFresh(uint32_t withinMs) {
 // ---- prompt activity ---------------------------------------------------------
 // Kept apart from g_usage: usageInit() clears that on every settings save.
 static UsageActivity g_act = ACT_IDLE;
+static UsageAgent    g_agent = AGENT_BOTH;
 static uint32_t      g_actSinceMs = 0;
+static bool          g_overlayActive = false;
 
-bool usageSetActivity(const String& state) {
+static void applyAgentTag(const String& agent) {
+  if (!agent.length()) return;
+  if (agent.equalsIgnoreCase("agy") || agent.equalsIgnoreCase("antigravity"))
+    g_agent = AGENT_AGY;
+  else if (agent.equalsIgnoreCase("claude"))
+    g_agent = AGENT_CLAUDE;
+  else if (agent.equalsIgnoreCase("both"))
+    g_agent = AGENT_BOTH;
+}
+
+bool usageSetActivity(const String& state, const String& agent) {
   UsageActivity a;
   if (state == "running")   a = ACT_RUNNING;
   else if (state == "done") a = ACT_DONE;
   else if (state == "idle") a = ACT_IDLE;
   else return false;
+  applyAgentTag(agent);
   g_act = a;
   g_actSinceMs = millis();
+  g_overlayActive = (a != ACT_IDLE);
   return true;
 }
 
@@ -49,6 +63,17 @@ UsageActivity usageActivity() {
   return g_act;
 }
 
+UsageAgent usageAgent() { return g_agent; }
+
+bool usageOverlayActive() {
+  if (!g_overlayActive) return false;
+  uint32_t age = millis() - g_actSinceMs;
+  if (g_act == ACT_RUNNING && age <= USAGE_OVERLAY_RUN_MS) return true;
+  if (g_act == ACT_DONE && age <= USAGE_OVERLAY_DONE_MS) return true;
+  g_overlayActive = false;
+  return false;
+}
+
 // ---- parse: usage contract -------------------------------------------------
 // { "s":29, "sr":142, "w":4, "wr":9876, "st":"allowed", "ok":true }
 //   s  = 5h utilization %        sr = minutes until 5h reset
@@ -57,11 +82,13 @@ UsageActivity usageActivity() {
 static void usageFilter(JsonDocument& f) {
   f["s"] = true; f["sr"] = true; f["w"] = true;
   f["wr"] = true; f["st"] = true; f["ok"] = true;
+  f["agent"] = true;
 }
 
 static bool applyUsageDoc(UsageData& d, JsonDocument& doc) {
   if (doc["ok"].is<bool>() && doc["ok"].as<bool>() == false) return false;
   if (!doc["s"].is<float>() && !doc["s"].is<int>()) return false;   // require at least session %
+  if (doc["agent"].is<const char*>()) applyAgentTag(doc["agent"].as<String>());
 
   d.sessionPct      = constrain(doc["s"].as<float>(), 0.0f, 100.0f);
   d.weeklyPct       = constrain(doc["w"] | 0.0f, 0.0f, 100.0f);

@@ -26,6 +26,7 @@ class UsageMode : public DisplayMode {
     layoutPrimed_ = false;
     showingMascot_ = false;
   }
+  void freeForRequest() override;
 
  private:
   bool contentChanged(const UsageData& u) const;
@@ -35,6 +36,7 @@ class UsageMode : public DisplayMode {
   // Prompt activity: the last state seen, so the switch to DONE flashes the
   // panel once (and a wake or mode re-entry does not flash it again).
   uint8_t  lastAct_ = 0;
+  uint8_t  lastAgent_ = 0xFF;
   bool     flashing_ = false;
   uint32_t flashStartMs_ = 0;
   int8_t   flashPhase_ = -1;

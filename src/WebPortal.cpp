@@ -24,6 +24,7 @@
 #include "BuildInfo.h"
 #include "StockClient.h"
 #include "UsageClient.h"
+#include "NowPlaying.h"
 #if WITH_RADAR
 #include "RadarClient.h"
 #endif
@@ -954,13 +955,40 @@ static void handleUsagePush() {
               ok ? "{\"ok\":true}" : "{\"ok\":false}");
 }
 
-// Prompt activity from Claude Code hooks: /api/activity?state=running|done|idle.
-// A query argument rather than JSON so a hook is a single curl with no quoting.
-// Behind the password like /api/notify, for the same reason.
-static void handleActivity() {
-  if (!requireAuth()) return;
 #if WITH_USAGE
-  bool ok = usageSetActivity(server.arg("state"));
+// "Now playing" from the PC music bridge (NowPlaying.h). Same guard as /api/usage.
+static void handleNowPlaying() {
+  if (!guardRequest()) return;
+  if (!server.hasArg("plain")) { server.send(400, "text/plain", "no body"); return; }
+  String reply;
+  bool ok = npPush(server.arg("plain"), reply);
+  server.send(ok ? 200 : 400, "application/json", ok ? reply : String(F("{\"ok\":false}")));
+}
+
+static void handleNowPlayingArtUpload() {
+  if (!server.uploadInProgress()) return;
+  HTTPUpload& up = server.upload();
+  uint8_t stage = up.status == UPLOAD_FILE_START ? NP_UP_START
+                : up.status == UPLOAD_FILE_WRITE ? NP_UP_WRITE
+                : up.status == UPLOAD_FILE_END   ? NP_UP_END : NP_UP_ABORT;
+  npArtUpload(stage, stage == NP_UP_START && guardAllowed(), (uint16_t)server.arg("s").toInt(),
+              up.buf, up.currentSize);
+}
+
+static void handleNowPlayingArtDone() {
+  if (!guardRequest()) return;
+  bool ok = npArtFinish(server.arg("id"), (uint16_t)server.arg("s").toInt());
+  server.send(ok ? 200 : 400, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}");
+}
+#endif
+
+// Prompt activity from Claude Code / Antigravity hooks:
+// /api/activity?state=running|done|idle[&agent=agy|claude].
+// Uses guardRequest() like /api/usage so local hooks work without storing passwords.
+static void handleActivity() {
+  if (!guardRequest()) return;
+#if WITH_USAGE
+  bool ok = usageSetActivity(server.arg("state"), server.arg("agent"));
 #else
   bool ok = false;
 #endif
@@ -1294,6 +1322,10 @@ static const smalltv::Route<HTTPMethod> kRoutes[] PROGMEM = {
   {"/api/selfupdate", HTTP_POST, handleSelfUpdate, nullptr},
   {"/api/usage", HTTP_POST, handleUsagePush, nullptr},   // daemon pushes usage here
   {"/api/activity", HTTP_POST, handleActivity, nullptr}, // Claude Code hooks
+#if WITH_USAGE
+  {"/api/np", HTTP_POST, handleNowPlaying, nullptr},     // music bridge: now playing
+  {"/api/np/art", HTTP_POST, handleNowPlayingArtDone, handleNowPlayingArtUpload},
+#endif
 #if WITH_HA
   {"/api/ha/clear", HTTP_POST, handleHaClear, nullptr},  // purge HA screens (device + broker retained)
 #endif

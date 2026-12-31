@@ -159,6 +159,7 @@
 #define MODE_RAIN      7             // live rain radar (RainViewer)
 #define MODE_MINER     9             // local AxeOS miner statistics and block alerts
 #define MODE_CALENDAR  8             // next events of an iCalendar feed or webhook
+#define MODE_MUSIC     10            // "now playing" overlay (features/usage/NowPlaying), never persisted
 #define DEFAULT_MODE MODE_STOCKS
 #define DEFAULT_CAROUSEL_SEC 30      // per-mode dwell in carousel
 
@@ -305,6 +306,12 @@
 // without a new event, and how long the DONE badge stays up.
 #define USAGE_ACT_RUNNING_MS  (30UL * 60UL * 1000UL)
 #define USAGE_ACT_DONE_MS     (10UL * 60UL * 1000UL)
+
+// Event-driven activity overlay over the clock/active mode: stays up while a
+// prompt is running (refreshed by PreInvocation/PostToolUse hooks) and holds
+// briefly after DONE so you see the flash + final bars, then returns to clock.
+#define USAGE_OVERLAY_RUN_MS  (3UL * 60UL * 1000UL)
+#define USAGE_OVERLAY_DONE_MS 12000UL
 
 // ---------------------------------------------------------------------------
 // Data source (stock mode)

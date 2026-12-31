@@ -164,17 +164,30 @@ static void drawUsage(const UsageData& u, bool fullRepaint, bool hide5h) {
     s_mascotPrimed = false;   // force a full redraw next time the idle animation shows
     gfx->fillScreen(C_BLACK);
 
-    // Header: a small calm mascot pose + title.
+    // Header: a small calm mascot pose + dynamic AI agent title.
     blitMascot(gfx, mascotIdleCells(), mascotIdlePalette(), 6, 4, 2);
+    UsageAgent ag = usageAgent();
+    const char* title = (ag == AGENT_AGY) ? "AGY AI" : "CLAUDE";
+    const char* sub   = (ag == AGENT_AGY)    ? "ANTIGRAVITY"
+                      : (ag == AGENT_CLAUDE) ? "CLAUDE CODE"
+                      :                        "+ ANTIGRAVITY";
     gfx->setTextSize(3);
     gfx->setTextColor(C_WHITE);
-    gfx->setCursor(56, 12);
-    gfx->print("CLAUDE");
+    gfx->setCursor(56, 7);
+    gfx->print(title);
+    gfx->setTextSize(1);
+    gfx->setTextColor(ag == AGENT_AGY ? C_ACCENT : C_DIM);
+    gfx->setCursor(56, 35);
+    gfx->print(sub);
     s_flagShown = false;
   }
 
   if (!u.valid) {
-    if (fullRepaint) gfxDrawCentered(u.error ? "daemon error" : "waiting...", 120, 2, C_DIM);
+    if (fullRepaint) {
+      const char* msg = u.error ? "daemon error"
+                      : (usageActivity() == ACT_RUNNING ? "working..." : "waiting...");
+      gfxDrawCentered(msg, 120, 2, C_DIM);
+    }
     return;
   }
 
@@ -328,6 +341,16 @@ void UsageMode::begin(const Settings& s) {
   flashing_ = false;
 }
 
+void UsageMode::freeForRequest() {
+  delete[] s_prevCells;
+  s_prevCells = nullptr;
+  s_mascotPrimed = false;
+  lastAct_ = ACT_IDLE;
+  flashing_ = false;
+  layoutPrimed_ = false;
+  needRender_ = true;
+}
+
 void UsageMode::invalidate(const Settings& s) {
   // Switched off (neither the mode nor ticked in the carousel): give the
   // mascot's diff buffer back. It is taken again when the mascot next shows.
@@ -395,8 +418,14 @@ void UsageMode::service(const Settings& s) {
   // Considered stale after ~2 missed polls (plus a grace) — then show the animation.
   uint32_t staleMs = (uint32_t)s.usage.pollSec * 1000UL * 2UL + USAGE_STALE_GRACE_MS;
 
-  if (usageFresh(staleMs)) {
+  if (usageFresh(staleMs) || usageOverlayActive()) {
     bool fullRepaint = !layoutPrimed_;
+    uint8_t curAgent = (uint8_t)usageAgent();
+    if (curAgent != lastAgent_) {
+      lastAgent_ = curAgent;
+      fullRepaint = true;
+      needRender_ = true;
+    }
     if (showingMascot_) { showingMascot_ = false; needRender_ = true; fullRepaint = true; }
     if (u.lastOkMs != usageRenderedOk_) {
       usageRenderedOk_ = u.lastOkMs;

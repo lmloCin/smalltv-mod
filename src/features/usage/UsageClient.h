@@ -22,5 +22,9 @@ bool usageApply(const String& body);      // parse {s,sr,w,wr,st,ok}; true on su
 // to clear. Both expire on their own (USAGE_ACT_*_MS) so a missed hook, e.g. an
 // interrupted prompt that never fires Stop, cannot leave the indicator stuck.
 enum UsageActivity : uint8_t { ACT_IDLE = 0, ACT_RUNNING, ACT_DONE };
-bool          usageSetActivity(const String& state);   // false on an unknown state
+enum UsageAgent    : uint8_t { AGENT_BOTH = 0, AGENT_CLAUDE = 1, AGENT_AGY = 2 };
+
+bool          usageSetActivity(const String& state, const String& agent = "");   // false on an unknown state
 UsageActivity usageActivity();                          // current state, timeouts applied
+UsageAgent    usageAgent();                             // which AI agent pushed most recently
+bool          usageOverlayActive();                     // true while activity should overlay the clock
